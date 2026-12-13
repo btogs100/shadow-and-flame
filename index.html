@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shadow &amp; Flame: War in the Third Age</title>
+<meta name="description" content="A free 16-bit real-time strategy game set in the Third Age. Eight peoples, skirmish, campaign and online battles, all in your browser.">
+<meta property="og:title" content="Shadow &amp; Flame: War in the Third Age">
+<meta property="og:description" content="A free 16-bit real-time strategy game set in the Third Age. Eight peoples, one war, and it runs in your browser.">
+<meta property="og:image" content="assets/shots/battle.png">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<style>
+  @font-face { font-family: 'Pixelify Sans'; font-weight: 400; font-display: swap; src: url(assets/fonts/pixelify-sans-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Pixelify Sans'; font-weight: 600; font-display: swap; src: url(assets/fonts/pixelify-sans-latin-600-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Alegreya'; font-weight: 400; font-display: swap; src: url(assets/fonts/alegreya-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Alegreya'; font-weight: 500; font-display: swap; src: url(assets/fonts/alegreya-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Alegreya'; font-weight: 400; font-style: italic; font-display: swap; src: url(assets/fonts/alegreya-latin-400-italic.woff2) format('woff2'); }
+  :root {
+    --leather: #2b2019;
+    --leather-deep: #1f1712;
+    --slate: #2f3437;
+    --slate-edge: #4a5155;
+    --bone: #ecdfc4;
+    --dim: #a89c86;
+    --gold: #f0c860;
+    --ember: #ff8a2a;
+    --pixel: 'Pixelify Sans', 'Courier New', monospace;
+    --book: 'Alegreya', Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--leather-deep); }
+  body {
+    margin: 0;
+    color: var(--bone);
+    font: 400 1.125rem/1.6 var(--book);
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 138, 42, 0.10), transparent 70%),
+      var(--leather);
+  }
+  a { color: var(--gold); text-underline-offset: 3px; }
+  a:hover { color: var(--bone); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  img { image-rendering: pixelated; }
+
+  .wrap { max-width: 1120px; margin-inline: auto; padding-inline: 24px; }
+
+  /* ---------- hero ---------- */
+  header { padding: 64px 0 28px; }
+  h1 {
+    margin: 0;
+    font: 600 clamp(2.8rem, 8vw, 5.6rem)/0.95 var(--pixel);
+    color: var(--gold);
+    letter-spacing: 0.02em;
+    text-shadow: 0 4px 0 #8a4a12, 0 0 36px rgba(255, 138, 42, 0.35);
+  }
+  .strap { max-width: 46ch; margin: 18px 0 28px; font-size: 1.35rem; line-height: 1.45; color: var(--bone); }
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn {
+    display: inline-block; padding: 12px 22px 13px;
+    font: 600 1.15rem/1 var(--pixel); text-decoration: none;
+    border: 2px solid #000; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18), 0 4px 0 #000;
+  }
+  .btn-play { background: var(--ember); color: #1a0e05; }
+  .btn-play:hover { background: #ffa24f; color: #1a0e05; }
+  .btn-quiet { background: var(--slate); color: var(--bone); }
+  .btn-quiet:hover { background: var(--slate-edge); color: var(--bone); }
+  .btn:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18), 0 1px 0 #000; }
+
+  /* the game's own riveted HUD panel, used as the frame for the live game */
+  .hud {
+    position: relative; margin: 36px 0 0; padding: 14px;
+    background: var(--slate);
+    border: 2px solid #000;
+    box-shadow: inset 0 0 0 2px var(--slate-edge), 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+  .hud::before, .hud::after {
+    content: ''; position: absolute; top: 5px; width: 4px; height: 4px; background: #8a9296;
+    box-shadow: 0 calc(100% + 0px) 0 #8a9296;
+  }
+  .hud::before { left: 5px; } .hud::after { right: 5px; }
+  .screen { position: relative; aspect-ratio: 16 / 9; background: #000; border: 2px solid #000; overflow: hidden; }
+  .screen img, .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .screen img { object-fit: cover; filter: brightness(0.55) saturate(0.9); }
+  .start {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 14px 26px 15px; font: 600 1.3rem/1 var(--pixel); cursor: pointer;
+    background: var(--ember); color: #1a0e05; border: 2px solid #000;
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.2), 0 4px 0 #000;
+  }
+  .start:hover { background: #ffa24f; }
+  .hud-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; padding: 10px 2px 0; font-size: 0.98rem; color: var(--dim); }
+  .hud-bar a { color: var(--bone); }
+
+  /* ---------- sections ---------- */
+  section { padding: 72px 0 8px; }
+  h2 { margin: 0 0 10px; font: 600 2.2rem/1.1 var(--pixel); color: var(--gold); }
+  .lede { max-width: 60ch; margin: 0 0 28px; color: var(--dim); font-size: 1.2rem; }
+
+  .peoples { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .peoples li { display: grid; grid-template-columns: 1fr; padding: 22px 0 24px; border-top: 2px solid rgba(236, 223, 196, 0.12); }
+  .peoples h3 { margin: 0; font: 600 1.45rem/1.2 var(--pixel); color: var(--bone); }
+  .peoples .full { margin: 2px 0 8px; font-style: italic; color: var(--dim); font-size: 1rem; }
+  .peoples p { margin: 0 0 14px; max-width: 46ch; }
+  .peoples img { height: 90px; width: auto; align-self: end; }
+  .good h3::before, .evil h3::before { content: ''; display: inline-block; width: 10px; height: 10px; margin: 0 10px 3px 0; border: 2px solid #000; }
+  .good h3::before { background: #78b8f0; }
+  .evil h3::before { background: #c8301e; }
+
+  .field { display: grid; grid-template-columns: 1fr 1fr; gap: 30px 22px; }
+  .field figure { margin: 0; }
+  .field figure:first-child { grid-column: 1 / -1; }
+  .field img { width: 100%; height: auto; display: block; border: 2px solid #000; box-shadow: inset 0 0 0 2px var(--slate-edge); }
+  .field figcaption { padding: 8px 2px 0; font-size: 1rem; color: var(--dim); max-width: 52ch; }
+
+  .prose p { max-width: 64ch; margin: 0 0 18px; }
+
+  footer { margin-top: 80px; padding: 34px 0 54px; background: var(--leather-deep); color: var(--dim); font-size: 1rem; }
+  footer p { margin: 0 0 10px; max-width: 70ch; }
+
+  @media (max-width: 820px) {
+    header { padding-top: 40px; }
+    .peoples { grid-template-columns: 1fr; }
+    .field { grid-template-columns: 1fr; }
+    .peoples img { height: 64px; }
+  }
+  /* phones and tablets: the game wants a mouse and keyboard, so offer the poster only */
+  @media (pointer: coarse) { .start { display: none; } .screen img { filter: none; } }
+  @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1>Shadow &amp; Flame</h1>
+  <p class="strap">A 16-bit real-time strategy game set in the Third Age. Eight peoples, one war, and it all runs in your browser.</p>
+  <div class="actions">
+    <a class="btn btn-play" href="play/">Play now</a>
+    <a class="btn btn-quiet" href="https://github.com/btogs100/shadow-and-flame">View the source</a>
+  </div>
+
+  <div class="hud" id="hud">
+    <div class="screen" id="screen">
+      <img src="assets/shots/title.png" alt="The Shadow & Flame title screen: a castle and a burning mountain under a night sky, with the main menu in the middle." width="1280" height="720">
+      <button class="start" id="start" type="button">Start the game here</button>
+    </div>
+    <div class="hud-bar">
+      <span>Best with a mouse and keyboard. Your battles save in this browser.</span>
+      <a href="play/">Open it in its own window</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" aria-labelledby="peoples-h">
+    <h2 id="peoples-h">Eight peoples</h2>
+    <p class="lede">None of them are reskins. Every people builds, earns gold and fights in its own way, with its own buildings, units, music and voices.</p>
+    <ul class="peoples">
+      <li class="good">
+        <h3>Gondor</h3><div class="full">Men of Gondor</div>
+        <p>Stone, discipline and patience. Build walls, hold the line, and let the trebuchets do the talking.</p>
+        <img src="assets/factions/gondor.png" alt="Soldier, ranger, captain, knight and citadel guard of Gondor" loading="lazy">
+      </li>
+      <li class="good">
+        <h3>Rohan</h3><div class="full">Men of Rohan</div>
+        <p>The plains belong to the swift. Strike, steal, ride away, and strike again.</p>
+        <img src="assets/factions/rohan.png" alt="Spearman, bowman, marshal, rider and champion of Rohan" loading="lazy">
+      </li>
+      <li class="good">
+        <h3>Imladris</h3><div class="full">Elves of the House of Elrond</div>
+        <p>A small host of ancient warriors. Each one is precious, healed, warded and very hard to kill.</p>
+        <img src="assets/factions/imladris.png" alt="Spearman, archer, elf-lord, knight and starlight knight of Imladris" loading="lazy">
+      </li>
+      <li class="good">
+        <h3>Wood-elves</h3><div class="full">Wood-elves of Mirkwood</div>
+        <p>Unseen until the arrows fly. The forest feeds them, hides them, and fights for them.</p>
+        <img src="assets/factions/woodelves.png" alt="Warden, archer, captain, elk rider and sentinel of the Wood-elves" loading="lazy">
+      </li>
+      <li class="good">
+        <h3>Erebor</h3><div class="full">Dwarves of Erebor</div>
+        <p>Slow, stubborn and armoured to the teeth. Hoard gold, raise runestones, and never break.</p>
+        <img src="assets/factions/erebor.png" alt="Axeman, crossbowman, thane, boar rider and hearthguard of Erebor" loading="lazy">
+      </li>
+      <li class="evil">
+        <h3>Mordor</h3><div class="full">Orcs of Mordor</div>
+        <p>Numbers without end. Chain slaves to the mines, beat the drums, and drown the enemy in orcs.</p>
+        <img src="assets/factions/mordor.png" alt="Orc, orc archer, shadow captain, warg rider and olog brute of Mordor" loading="lazy">
+      </li>
+      <li class="evil">
+        <h3>Goblins</h3><div class="full">Goblins of the Misty Mountains</div>
+        <p>Dirty, cheap and everywhere. Pop out of holes, pick the battlefield clean, and run.</p>
+        <img src="assets/factions/goblins.png" alt="Rabble, archer, chieftain, warg rider and shaman of the Goblins" loading="lazy">
+      </li>
+      <li class="evil">
+        <h3>Trolls</h3><div class="full">Hill, stone and snow</div>
+        <p>Few, huge and always hungry. Every fight feeds them gold and flesh.</p>
+        <img src="assets/factions/trolls.png" alt="Hill troll, rock hurler, troll chieftain, snow troll and iron-hide troll" loading="lazy">
+      </li>
+    </ul>
+  </section>
+
+  <section class="wrap" aria-labelledby="field-h">
+    <h2 id="field-h">In the field</h2>
+    <div class="field">
+      <figure>
+        <img src="assets/shots/battle.png" alt="Gondor's trebuchets and towers trade fire with Mordor during a thunderstorm on the plains of Rohan" loading="lazy" width="1280" height="720">
+        <figcaption>Trebuchets and catapults trade fire under a thunderstorm on the plains of Rohan.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/shots/warmap.png" alt="The full-screen war map of Rohan with both armies marked" loading="lazy" width="1280" height="720">
+        <figcaption>Press Tab for the war map, then right-click to send your army anywhere.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/shots/clearers.png" alt="Dwarves of Erebor attacking a ruined watchtower in the snow" loading="lazy" width="1280" height="720">
+        <figcaption>Dwarven smoke sappers burn outlaws out of a ruined watchtower in the Misty Mountains.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="wrap prose" aria-labelledby="whats-h">
+    <h2 id="whats-h">What's in it</h2>
+    <p>Fight skirmishes against up to three computer generals across ten regions, from the Shire to Mordor, on maps up to 256 tiles wide. Play the campaign, or battle up to three friends online by sharing a room code. Nobody needs an account.</p>
+    <p>Fog of war, cliffs and high ground, weather that changes how each region fights, garrisons, creep camps guarding treasuries and healing springs, a commander tech tree, and buildings that crumble when they fall.</p>
+    <p>The chiptune music is composed live for each people, and units grumble in their own made-up tongues, with subtitles. The game saves itself every minute, so you can close the tab and pick up where you left off.</p>
+    <p><a class="btn btn-play" href="play/">Play now</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Shadow &amp; Flame is an unofficial fan project with original art, names and music. It is not affiliated with the Tolkien Estate, Middle-earth Enterprises or any game studio.</p>
+    <p>The whole game is plain JavaScript built into one HTML file. To build it yourself, see the <a href="https://github.com/btogs100/shadow-and-flame#readme">README on GitHub</a>.</p>
+  </div>
+</footer>
+
+<script>
+  // swap the poster for the live game only when asked, so the page stays light until then
+  document.getElementById('start').addEventListener('click', function () {
+    var screen = document.getElementById('screen');
+    var frame = document.createElement('iframe');
+    frame.src = 'play/';
+    frame.title = 'Shadow & Flame, playable';
+    frame.allow = 'fullscreen; autoplay';
+    screen.innerHTML = '';
+    screen.appendChild(frame);
+    frame.focus();
+  });
+</script>
+</body>
+</html>
