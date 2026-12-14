@@ -1,6 +1,6 @@
 import pathlib
 root = pathlib.Path(__file__).resolve().parent.parent
-order = ['core', 'audio', 'data', 'factions', 'music', 'voice', 'art', 'map', 'path', 'game', 'weather', 'save', 'ai', 'render', 'hud', 'menus', 'net', 'peer', 'main']
+order = ['core', 'audio', 'data', 'factions', 'music', 'voice', 'art', 'map', 'path', 'game', 'weather', 'save', 'ai', 'render', 'hud', 'menus', 'net', 'rtc', 'peer', 'main']
 js = '\n'.join((root / 'src' / f'{n}.js').read_text() for n in order)
 html = f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">

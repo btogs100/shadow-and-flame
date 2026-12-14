@@ -52,6 +52,15 @@ Every people has its own buildings, units, economy, music, voices and computer p
 
 The in-game field manual covers the rest.
 
+## Multiplayer
+
+Online battles use the browser's own WebRTC, with no outside library. To find each other, players' browsers exchange a few
+setup messages through a signaling server: by default the free public PeerJS server. After that handshake, all game traffic
+goes directly between the players. If the player relaying the battle leaves, the others pick a new relay and carry on.
+
+To use your own signaling server instead, run `python3 tools/signal_server.py --port 9000` (needs `pip install websockets`)
+and have every player open the game with `?signal=wss://your-host/peerjs` added to the link.
+
 ## Project layout
 
 ```
@@ -59,6 +68,7 @@ index.html        the project site
 play/index.html   the game itself, built from src/ (commit it after every build)
 src/*.js          game source, in plain JavaScript with no dependencies
 tools/build.py    joins src/ into play/index.html
+tools/signal_server.py   optional signaling server for multiplayer
 tools/icons/      favicon data used by the build; make_icon.py regenerates it
 assets/           site screenshots, faction sprites, favicons and fonts
 test/             Playwright scripts that drive the real game
@@ -85,6 +95,7 @@ pip install playwright
 playwright install chromium
 python3 test/play.py        # smoke test
 python3 test/mp.py          # two simulated players stay in sync
+python3 test/mp_rtc.py      # three real browsers over WebRTC, including the host leaving (needs websockets)
 python3 test/savetest.py    # a reloaded save plays out identically
 python3 test/tourney.py shire 12   # round-robin between all eight peoples
 ```

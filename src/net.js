@@ -35,11 +35,10 @@ function rcode() { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for 
 // ---------- lobby / war council ----------
 async function mpOpen(code, asHost) {
   if (MP.mode === 'claude') return MP.room.join('sf-' + code);
-  const ok = await loadPeerJS(); if (!ok) throw { code: 'nolib' };
   return peerRoom(code, asHost);
 }
 function mpErrText(e, joining) {
-  const c = e && e.code; if (c === 'nolib') return 'COULD NOT LOAD THE NETWORK LIBRARY. CHECK YOUR INTERNET.';
+  const c = e && e.code;
   if (c === 'nogame') return 'NO BATTLE FOUND WITH THAT CODE.'; if (c === 'taken') return 'THAT CODE IS IN USE. TRY AGAIN.';
   if (c === 'network' || c === 'server-error' || c === 'socket-error' || c === 'timeout') return 'COULD NOT REACH THE MATCHMAKING SERVER.';
   if (c === 'browser-incompatible' || c === 'webrtc') return 'THIS BROWSER BLOCKS DIRECT CONNECTIONS.';

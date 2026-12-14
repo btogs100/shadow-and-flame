@@ -64,7 +64,7 @@ function screenTitle(dt) {
   for (const [l, fn] of items) { if (uiButton(bx, by, bw, gap - 4, l, MTH, { sc: 1, col: l.includes('*NEW*') || l.startsWith('RESUME') ? '#ffe060' : undefined })) { fn(); ST = 0; } by += gap; }
   // faction parade
   FACTION_KEYS.forEach((fk, i) => { const x = 128 + i * 48, y = 312 + Math.round(Math.sin(ST * 2 + i) * 2); ctx.drawImage(emblem(fk), x, y); });
-  txt('V2.3  -  ORIGINAL FAN GAME. NOT AFFILIATED WITH ANY STUDIO OR ESTATE.', VW / 2, 348, '#6a6078', 'c');
+  txt('V2.4  -  ORIGINAL FAN GAME. NOT AFFILIATED WITH ANY STUDIO OR ESTATE.', VW / 2, 348, '#6a6078', 'c');
 }
 let OPTBACK = 'title';
 function screenOptions(dt, overlay) {
@@ -303,6 +303,12 @@ function drawEndScreen(dt) {
 
 // ---------- WHAT'S NEW: a scroll of parchment ----------
 const NEWS_LOG = [
+  { v: '2.4', name: 'DIRECT LINES', items: [
+    ['H', 'MULTIPLAYER WITHOUT EXTRA DOWNLOADS'],
+    ['P', 'Online battles now use your browser\'s own WebRTC. The game no longer downloads a networking library when you open the multiplayer menu, so everything is in the one file.'],
+    ['B', 'Room codes work as before. A free public server only introduces the players; after that, the battle runs directly between your browsers.'],
+    ['B', 'Fixed a rare case where, after the player relaying a battle left, the others could get stuck reconnecting.'],
+  ] },
   { v: '2.3', name: 'SMOKE AND FIRE', items: [
     ['H', 'GARRISON CLEARERS'],
     ['P', 'Every people can now research a special unit made for digging troops out of buildings. Research it at the building that trains it, once your tier 2 forge is up.'],

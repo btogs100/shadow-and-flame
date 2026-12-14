@@ -10,7 +10,7 @@ async def main():
       async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows'])
         ctx = await b.new_context(viewport={'width':1280,'height':720})
-        await ctx.route('**/peerjs.min.js', lambda r: r.fulfill(body=fake, content_type='application/javascript'))
+        await ctx.add_init_script(fake)   # stand-in for the network layer: the game uses window.Peer when it exists
         errs=[]
         async def deliver(key, m):
             await asyncio.sleep(LAT)
@@ -58,12 +58,12 @@ async def main():
         print('lob', await A.evaluate("JSON.stringify(MP.lob.slots.map(s=>[s.k,s.f,s.team]))"))
         await A.evaluate("mpHostStart()"); await A.wait_for_timeout(4500)
         print('screens', [await x.evaluate("[SCREEN, G&&G.human, G&&G.w]") for x in (A,B,C)])
-        orders = """()=>{ const me=G.human; const hq=G.blds.find(b=>b.owner===me&&b.type==='hq'); for(let i=0;i<2;i++) issue({t:'tr',g:hq.id,r:'worker'});
-            const ws=G.units.filter(u=>u.owner===me&&u.def.role==='worker'); const P=G.players[me]; P.ai=aiNew(P); const s=aiFindSpot(P,'barracks',P.start[0]+1,P.start[1]+1,4,10); P.ai=null; if(s) issue({t:'bd',u:[ws[0].id],k:'barracks',x:s[0],y:s[1]}); }"""
+        orders = """()=>{ const me=G.human; const hq=G.blds.find(b=>b.owner===me&&b.B.hall); const P0=G.players[me]; for(let i=0;i<3;i++) issue({t:'tr',g:hq.id,r:P0.F.start.worker}); const RAX=P0.F.order.find(k=>P0.F.blds[k].look==='barracks');
+            const ws=G.units.filter(u=>u.owner===me&&u.def.role==='worker'); const P=G.players[me]; P.ai=aiNew(P); const s=aiFindSpot(P,RAX,P.start[0]+1,P.start[1]+1,4,10); P.ai=null; if(s) issue({t:'bd',u:[ws[0].id],k:RAX,x:s[0],y:s[1]}); }"""
         for x in (A,B,C): await x.evaluate(orders)
         for i in range(4):
             await A.wait_for_timeout(5000)
-            for x in (A,B,C): await x.evaluate("""()=>{const me=G.human; for(const b of G.blds) if(b.owner===me&&b.type==='barracks'&&b.built>=1&&b.queue.length<2) issue({t:'tr',g:b.id,r:'inf'});}""")
+            for x in (A,B,C): await x.evaluate("""()=>{const me=G.human; for(const b of G.blds) if(b.owner===me&&b.B.look==='barracks'&&b.built>=1&&b.queue.length<2) issue({t:'tr',g:b.id,r:b.B.trains[0]});}""")
             print('et', [await x.evaluate("JSON.stringify([MP.g.et, MP.g.desync])") for x in (A,B,C)])
         hs=[json.loads(await x.evaluate("JSON.stringify(MP.g.hashes)")) for x in (B,C,A)]
         keys=[k for k in hs[0] if k in hs[1] and k in hs[2]]; print('hash compare', len(keys), all(hs[0][k]==hs[1][k]==hs[2][k] for k in keys))

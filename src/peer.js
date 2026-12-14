@@ -1,20 +1,12 @@
-// ===================== PEER: room-code multiplayer over PeerJS (WebRTC) for the downloaded file =====================
+// ===================== PEER: room-code multiplayer over WebRTC for the downloaded file =====================
 // Same shape as the Claude "room" API used by net.js: presence(patch), peers(), onPeers(fn), connected(), leave().
-// One player holds the room code's id on the PeerJS broker and relays everyone's presence (star). If that player
+// One player holds the room code's id on the signaling server and relays everyone's presence (star). If that player
 // drops, the remaining players elect a new relay by rank and carry on.
-const PEER_URLS = ['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
-let PJ_LOAD = null;
-function loadPeerJS() {
-  if (window.Peer) return Promise.resolve(true); if (PJ_LOAD) return PJ_LOAD;
-  PJ_LOAD = new Promise(res => {
-    let i = 0; const next = () => { if (i >= PEER_URLS.length) { PJ_LOAD = null; return res(false); } const s = document.createElement('script'); s.src = PEER_URLS[i++]; s.onload = () => res(!!window.Peer); s.onerror = () => { s.remove(); next(); }; document.head.appendChild(s); };
-    next();
-  });
-  return PJ_LOAD;
-}
+// tests can swap in a stand-in by defining window.Peer; the game itself uses the native RtcPeer from rtc.js
+const mkPeer = id => new ((typeof window !== 'undefined' && window.Peer) || RtcPeer)(id);
 function peerRoom(code, asHost) {
   return new Promise((ok, bad) => {
-    const hid = 'sflame3-' + code, PO = { debug: 0 }; let done = false;
+    const hid = 'sflame4-' + code, PO = { debug: 0 }; let done = false;
     const fin = (f, v) => { if (!done) { done = true; f(v); } };
     setTimeout(() => fin(bad, { code: 'timeout' }), 15000);
     const apply = (o, p) => { for (const k in p) { if (p[k] === null) delete o[k]; else o[k] = p[k]; } };
@@ -29,7 +21,7 @@ function peerRoom(code, asHost) {
       function serve(H2) {
         H2.on('connection', c => {
           c.on('open', () => {
-            if (!host || closed) { try { c.close(); } catch (e) { } return; }
+            if (!host || closed || c.peer === me) { try { c.close(); } catch (e) { } return; }   // never relay to ourselves (a stale offer we sent before taking over)
             if (Object.keys(S).length >= 8 && !S[c.peer]) { try { c.send({ t: 'full' }); } catch (e) { } setTimeout(() => { try { c.close(); } catch (e) { } }, 300); return; }
             conns[c.peer] = c; seen[c.peer] = Date.now(); if (!S[c.peer]) S[c.peer] = {};
             try { c.send({ t: 's', s: S }); } catch (e) { } bcast({ t: 'u', id: c.peer, d: S[c.peer] }, c.peer); emit();
@@ -63,20 +55,21 @@ function peerRoom(code, asHost) {
         if (mig || closed) return; mig = true; try { hc && hc.close(); } catch (e) { } hc = null;
         for (const id of Object.keys(S)) if (id === hostId && id !== me) delete S[id];
         emit(); if (G) msg('LOST THE RELAY - RECONNECTING...', '#e0c060');
-        const ids = Object.keys(S).sort(), rank = Math.max(0, ids.indexOf(me)), t0 = Date.now(); let claiming = false;
+        const ids = Object.keys(S).sort(), rank = Math.max(0, ids.indexOf(me)), t0 = Date.now(); let claiming = false, takenAt = 0;
         const claim = () => {
-          claiming = true; const NP = new Peer(hid, PO);
+          claiming = true; const NP = mkPeer(hid);
           NP.on('open', () => { if (closed || !mig) { try { NP.destroy(); } catch (e) { } return; } mig = false; claiming = false; host = true; HP = NP; hostId = me; for (const id of Object.keys(S)) if (id !== me) delete S[id]; serve(NP); hostWatch(); keep(NP); emit(); if (G) msg('YOU NOW RELAY THE BATTLE', '#a0e080'); });
-          NP.on('error', () => { claiming = false; try { NP.destroy(); } catch (e) { } setTimeout(attempt, 1200); });
+          // someone else already took the code: go and join them instead of trying to claim it again
+          NP.on('error', e => { claiming = false; try { NP.destroy(); } catch (x) { } if (e && e.type === 'unavailable-id') takenAt = Date.now(); setTimeout(attempt, 300); });
         };
         const attempt = () => {
           if (closed || !mig) return; const el = Date.now() - t0;
           if (el > 45000) { mig = false; MP.err = 'LOST CONNECTION TO THE BATTLE'; if (G) msg('LOST CONNECTION TO THE BATTLE', '#ff6050'); return; }
-          if (!claiming && el >= 1500 + rank * 2500) { claim(); return; } if (claiming) return;
+          if (!claiming && el >= 1500 + rank * 2500 && Date.now() - takenAt > 10000) { claim(); return; } if (claiming) return;
           let fin2 = false; const c = P.connect(hid, { serialization: 'json', reliable: true });
           const fail = () => { if (fin2) return; fin2 = true; curFail = null; try { c.close(); } catch (e) { } setTimeout(attempt, 700); };
           curFail = fail;
-          c.on('open', () => { if (fin2) return; fin2 = true; curFail = null; mig = false; wire(c); try { c.send({ t: 'p', d: Object.assign({}, mine) }); } catch (e) { } startPing(); if (G) msg('RECONNECTED', '#a0e080'); });
+          c.on('open', () => { if (fin2 || host || closed) { fin2 = true; try { c.close(); } catch (e) { } return; } fin2 = true; curFail = null; mig = false; wire(c); try { c.send({ t: 'p', d: Object.assign({}, mine) }); } catch (e) { } startPing(); if (G) msg('RECONNECTED', '#a0e080'); });
           c.on('error', fail); setTimeout(fail, 3500);
         };
         attempt();
@@ -92,11 +85,11 @@ function peerRoom(code, asHost) {
       };
     }
     if (asHost) {
-      const P1 = new Peer(hid, PO);
+      const P1 = mkPeer(hid);
       P1.on('open', () => fin(ok, net(P1, hid, true)));
       P1.on('error', e => { if (done) return; try { P1.destroy(); } catch (x) { } fin(bad, { code: e && e.type === 'unavailable-id' ? 'taken' : (e && e.type) || 'error' }); });
     } else {
-      const P2 = new Peer(undefined, PO);
+      const P2 = mkPeer(undefined);
       P2.on('error', e => { if (done) return; try { P2.destroy(); } catch (x) { } fin(bad, { code: e && e.type === 'peer-unavailable' ? 'nogame' : (e && e.type) || 'error' }); });
       P2.on('open', id => {
         const c = P2.connect(hid, { serialization: 'json', reliable: true });
